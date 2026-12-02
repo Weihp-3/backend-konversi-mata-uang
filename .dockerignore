@@ -1,0 +1,7 @@
+.git
+.github
+.env
+*.exe
+bin/
+coverage.out
+postman/

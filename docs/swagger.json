@@ -1,0 +1,485 @@
+{
+    "schemes": [
+        "http",
+        "https"
+    ],
+    "swagger": "2.0",
+    "info": {
+        "description": "Backend konversi mata uang: cache Redis, riwayat PostgreSQL, dan upload file ke S3/MinIO.",
+        "title": "Konversi Uang API",
+        "contact": {},
+        "version": "1.0"
+    },
+    "host": "localhost:8080",
+    "basePath": "/",
+    "paths": {
+        "/api/v1/convert": {
+            "post": {
+                "description": "Mengubah sejumlah uang dari satu mata uang ke mata uang lain, lalu menyimpan riwayatnya.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "conversion"
+                ],
+                "summary": "Konversi mata uang",
+                "parameters": [
+                    {
+                        "description": "Body konversi",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.ConvertRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.ConvertResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/history": {
+            "get": {
+                "description": "Mengambil riwayat konversi dari PostgreSQL dengan pagination.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "history"
+                ],
+                "summary": "Riwayat konversi",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah data per halaman",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 0,
+                        "description": "Offset awal data",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HistoryResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/rates": {
+            "get": {
+                "description": "Mengambil semua kurs terbaru untuk satu mata uang basis (default USD).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rates"
+                ],
+                "summary": "Daftar kurs terbaru",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "USD",
+                        "description": "Kode mata uang basis",
+                        "name": "base",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.RatesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/upload": {
+            "post": {
+                "description": "Mengunggah file CSV, JSON, atau TXT (maksimal sesuai MAX_UPLOAD_MB).",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "upload"
+                ],
+                "summary": "Upload file ke S3/MinIO",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "File yang akan diunggah",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.UploadResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/health": {
+            "get": {
+                "description": "Memeriksa koneksi PostgreSQL dan Redis.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "health"
+                ],
+                "summary": "Health check",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HealthResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "github_com_Weihp-3_backend-konversi-mata-uang_internal_model.ConvertRequest": {
+            "type": "object",
+            "required": [
+                "amount",
+                "from",
+                "to"
+            ],
+            "properties": {
+                "amount": {
+                    "type": "number",
+                    "example": 100
+                },
+                "from": {
+                    "type": "string",
+                    "example": "USD"
+                },
+                "to": {
+                    "type": "string",
+                    "example": "IDR"
+                }
+            }
+        },
+        "github_com_Weihp-3_backend-konversi-mata-uang_internal_model.ConvertResponse": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number",
+                    "example": 100
+                },
+                "cached": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "date": {
+                    "type": "string",
+                    "example": "2026-12-02"
+                },
+                "from": {
+                    "type": "string",
+                    "example": "USD"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "rate": {
+                    "type": "number",
+                    "example": 16250.5
+                },
+                "result": {
+                    "type": "number",
+                    "example": 1625050
+                },
+                "to": {
+                    "type": "string",
+                    "example": "IDR"
+                }
+            }
+        },
+        "github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HealthResponse": {
+            "type": "object",
+            "properties": {
+                "postgres": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "redis": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "status": {
+                    "type": "string",
+                    "example": "UP"
+                }
+            }
+        },
+        "github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HistoryItem": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number",
+                    "example": 100
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "from": {
+                    "type": "string",
+                    "example": "USD"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "rate": {
+                    "type": "number",
+                    "example": 16250.5
+                },
+                "result": {
+                    "type": "number",
+                    "example": 1625050
+                },
+                "to": {
+                    "type": "string",
+                    "example": "IDR"
+                }
+            }
+        },
+        "github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HistoryResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HistoryItem"
+                    }
+                },
+                "limit": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "offset": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "github_com_Weihp-3_backend-konversi-mata-uang_internal_model.RatesResponse": {
+            "type": "object",
+            "properties": {
+                "base": {
+                    "type": "string",
+                    "example": "USD"
+                },
+                "cached": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "date": {
+                    "type": "string",
+                    "example": "2026-12-02"
+                },
+                "rates": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "number",
+                        "format": "float64"
+                    }
+                }
+            }
+        },
+        "github_com_Weihp-3_backend-konversi-mata-uang_internal_model.UploadResponse": {
+            "type": "object",
+            "properties": {
+                "content_type": {
+                    "type": "string",
+                    "example": "text/csv"
+                },
+                "key": {
+                    "type": "string",
+                    "example": "exports/20261202/123-export.csv"
+                },
+                "size": {
+                    "type": "integer",
+                    "example": 128
+                },
+                "url": {
+                    "type": "string",
+                    "example": "https://bucket.s3.amazonaws.com/exports/20261202/123-export.csv"
+                }
+            }
+        },
+        "github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope": {
+            "type": "object",
+            "properties": {
+                "data": {},
+                "error": {
+                    "type": "string"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        }
+    }
+}

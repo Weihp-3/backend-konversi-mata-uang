@@ -1,0 +1,319 @@
+basePath: /
+definitions:
+  github_com_Weihp-3_backend-konversi-mata-uang_internal_model.ConvertRequest:
+    properties:
+      amount:
+        example: 100
+        type: number
+      from:
+        example: USD
+        type: string
+      to:
+        example: IDR
+        type: string
+    required:
+    - amount
+    - from
+    - to
+    type: object
+  github_com_Weihp-3_backend-konversi-mata-uang_internal_model.ConvertResponse:
+    properties:
+      amount:
+        example: 100
+        type: number
+      cached:
+        example: false
+        type: boolean
+      date:
+        example: "2026-12-02"
+        type: string
+      from:
+        example: USD
+        type: string
+      id:
+        example: 1
+        type: integer
+      rate:
+        example: 16250.5
+        type: number
+      result:
+        example: 1625050
+        type: number
+      to:
+        example: IDR
+        type: string
+    type: object
+  github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HealthResponse:
+    properties:
+      postgres:
+        example: true
+        type: boolean
+      redis:
+        example: true
+        type: boolean
+      status:
+        example: UP
+        type: string
+    type: object
+  github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HistoryItem:
+    properties:
+      amount:
+        example: 100
+        type: number
+      created_at:
+        type: string
+      from:
+        example: USD
+        type: string
+      id:
+        example: 1
+        type: integer
+      rate:
+        example: 16250.5
+        type: number
+      result:
+        example: 1625050
+        type: number
+      to:
+        example: IDR
+        type: string
+    type: object
+  github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HistoryResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HistoryItem'
+        type: array
+      limit:
+        example: 20
+        type: integer
+      offset:
+        example: 0
+        type: integer
+      total:
+        example: 1
+        type: integer
+    type: object
+  github_com_Weihp-3_backend-konversi-mata-uang_internal_model.RatesResponse:
+    properties:
+      base:
+        example: USD
+        type: string
+      cached:
+        example: false
+        type: boolean
+      date:
+        example: "2026-12-02"
+        type: string
+      rates:
+        additionalProperties:
+          format: float64
+          type: number
+        type: object
+    type: object
+  github_com_Weihp-3_backend-konversi-mata-uang_internal_model.UploadResponse:
+    properties:
+      content_type:
+        example: text/csv
+        type: string
+      key:
+        example: exports/20261202/123-export.csv
+        type: string
+      size:
+        example: 128
+        type: integer
+      url:
+        example: https://bucket.s3.amazonaws.com/exports/20261202/123-export.csv
+        type: string
+    type: object
+  github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope:
+    properties:
+      data: {}
+      error:
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: 'Backend konversi mata uang: cache Redis, riwayat PostgreSQL, dan upload
+    file ke S3/MinIO.'
+  title: Konversi Uang API
+  version: "1.0"
+paths:
+  /api/v1/convert:
+    post:
+      consumes:
+      - application/json
+      description: Mengubah sejumlah uang dari satu mata uang ke mata uang lain, lalu
+        menyimpan riwayatnya.
+      parameters:
+      - description: Body konversi
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.ConvertRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.ConvertResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+      summary: Konversi mata uang
+      tags:
+      - conversion
+  /api/v1/history:
+    get:
+      description: Mengambil riwayat konversi dari PostgreSQL dengan pagination.
+      parameters:
+      - default: 20
+        description: Jumlah data per halaman
+        in: query
+        name: limit
+        type: integer
+      - default: 0
+        description: Offset awal data
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HistoryResponse'
+              type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+      summary: Riwayat konversi
+      tags:
+      - history
+  /api/v1/rates:
+    get:
+      description: Mengambil semua kurs terbaru untuk satu mata uang basis (default
+        USD).
+      parameters:
+      - default: USD
+        description: Kode mata uang basis
+        in: query
+        name: base
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.RatesResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+      summary: Daftar kurs terbaru
+      tags:
+      - rates
+  /api/v1/upload:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Mengunggah file CSV, JSON, atau TXT (maksimal sesuai MAX_UPLOAD_MB).
+      parameters:
+      - description: File yang akan diunggah
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.UploadResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+      summary: Upload file ke S3/MinIO
+      tags:
+      - upload
+  /health:
+    get:
+      description: Memeriksa koneksi PostgreSQL dan Redis.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_model.HealthResponse'
+              type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/github_com_Weihp-3_backend-konversi-mata-uang_internal_response.Envelope'
+      summary: Health check
+      tags:
+      - health
+schemes:
+- http
+- https
+swagger: "2.0"

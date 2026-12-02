@@ -1,15 +1,18 @@
-package main
+// Package database menyediakan koneksi PostgreSQL berbasis GORM.
+package database
 
 import (
 	"fmt"
 	"time"
 
+	"github.com/Weihp-3/backend-konversi-mata-uang/internal/config"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
 
-func NewDatabase(cfg *Config) (*gorm.DB, error) {
+// New membuka koneksi PostgreSQL, mengatur pool, dan memastikan koneksi hidup.
+func New(cfg *config.Config) (*gorm.DB, error) {
 	dsn := fmt.Sprintf(
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s TimeZone=UTC",
 		cfg.DBHost, cfg.DBPort, cfg.DBUser, cfg.DBPassword, cfg.DBName, cfg.DBSSLMode,
@@ -24,7 +27,7 @@ func NewDatabase(cfg *Config) (*gorm.DB, error) {
 
 	sqlDB, err := db.DB()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("ambil sql db: %w", err)
 	}
 	sqlDB.SetMaxOpenConns(20)
 	sqlDB.SetMaxIdleConns(5)
