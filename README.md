@@ -84,9 +84,16 @@ make swag
 
 ## Environment variable
 
-Lihat `.env.example`. Yang penting: `APP_ENV`, `APP_PORT`, `SWAGGER_HOST`, `DB_*`, `REDIS_*`, `CACHE_TTL_MINUTES`, `S3_*`, `MAX_UPLOAD_MB`, `RATE_API_URL`.
+Yang penting: `APP_ENV`, `APP_PORT`, `SWAGGER_HOST`, `DATABASE_URL`, `REDIS_URL`, `CACHE_TTL_MINUTES`, `MAX_UPLOAD_MB`, `RATE_API_URL`.
 
-`S3_ENDPOINT` kosong = AWS S3. Isi `http://minio:9000` untuk MinIO di dalam compose.
+Contoh:
+
+```env
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/konversi_uang?sslmode=disable
+REDIS_URL=redis://localhost:6379/0
+```
+
+Upload S3 opsional. Isi `S3_ACCESS_KEY` dan `S3_SECRET_KEY` untuk mengaktifkan `/api/v1/upload`; tanpa keduanya endpoint tersebut mengembalikan `503`. `S3_ENDPOINT` kosong = AWS S3, isi `http://host:9000` untuk S3 lokal.
 
 ## CI/CD
 
@@ -132,7 +139,7 @@ curl -X POST "https://DOKPLOY_DOMAIN/api/compose.create" \
 3. Simpan di GitHub repo → **Settings → Secrets and variables → Actions**:
    - Variables: `DOKPLOY_URL` (contoh `https://dokploy.example.com`, tanpa trailing `/`), `DOKPLOY_COMPOSE_ID` (ID dari langkah 2)
    - Secret: `DOKPLOY_API_KEY`
-4. (Opsional) set environment variable di Dokploy untuk `SWAGGER_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `MAX_UPLOAD_MB`, `RATE_API_URL`.
+4. Hubungkan service `postgresql` dan `redis` ke service backend agar `DATABASE_URL` dan `REDIS_URL` tersedia. (Opsional) set `SWAGGER_HOST`, `CACHE_TTL_MINUTES`, `MAX_UPLOAD_MB`, `RATE_API_URL`.
 5. Tambahkan domain di tab Domains Dokploy untuk mengakses API dari internet, lalu set `SWAGGER_HOST` sesuai domain tersebut.
 
 > GHCR image harus bisa di-pull oleh Dokploy. Jika repo private, buat PAT dengan scope `read:packages` dan daftarkan sebagai registry credential di Dokploy. Untuk repo public, langsung bisa.

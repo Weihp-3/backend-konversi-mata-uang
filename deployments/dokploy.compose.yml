@@ -1,5 +1,7 @@
 # Raw compose untuk Dokploy (sourceType: raw).
 # Image di-build oleh GitHub Actions dan di-push ke GHCR, lalu di-pull di sini.
+# Service postgresql dan redis dibuat terpisah di Dokploy dan dihubungkan
+# lewat environment DATABASE_URL dan REDIS_URL.
 services:
   api:
     image: ghcr.io/weihp-3/backend-konversi-mata-uang:latest
@@ -10,77 +12,14 @@ services:
       APP_ENV: production
       APP_PORT: 8080
       SWAGGER_HOST: ${SWAGGER_HOST:-localhost:8080}
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres}
-      DB_NAME: ${DB_NAME:-konversi_uang}
-      DB_SSLMODE: disable
-      REDIS_ADDR: redis:6379
-      REDIS_DB: 0
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
       CACHE_TTL_MINUTES: ${CACHE_TTL_MINUTES:-30}
-      S3_ENDPOINT: http://minio:9000
-      S3_REGION: ${S3_REGION:-us-east-1}
-      S3_BUCKET: ${S3_BUCKET:-konversi-exports}
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
-      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
-      S3_PATH_STYLE: "true"
-      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
       RATE_API_URL: ${RATE_API_URL:-https://api.frankfurter.app}
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      minio:
-        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
       interval: 30s
       timeout: 3s
       start_period: 10s
       retries: 3
-
-  postgres:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-      POSTGRES_DB: ${DB_NAME:-konversi_uang}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-konversi_uang}"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    command: redis-server --appendonly yes
-    volumes:
-      - redisdata:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-  minio:
-    image: minio/minio:latest
-    restart: unless-stopped
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
-    volumes:
-      - miniodata:/data
-
-volumes:
-  pgdata:
-  redisdata:
-  miniodata:

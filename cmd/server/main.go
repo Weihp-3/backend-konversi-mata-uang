@@ -55,11 +55,13 @@ func main() {
 	if err != nil {
 		log.Fatalf("storage: %v", err)
 	}
-	bucketCtx, cancelBucket := context.WithTimeout(context.Background(), 10*time.Second)
-	if err := storageClient.EnsureBucket(bucketCtx); err != nil {
-		log.Printf("peringatan: gagal menyiapkan bucket %s: %v", cfg.S3Bucket, err)
+	if storageClient != nil {
+		bucketCtx, cancelBucket := context.WithTimeout(context.Background(), 10*time.Second)
+		if err := storageClient.EnsureBucket(bucketCtx); err != nil {
+			log.Printf("peringatan: gagal menyiapkan bucket %s: %v", cfg.S3Bucket, err)
+		}
+		cancelBucket()
 	}
-	cancelBucket()
 
 	svc := service.New(
 		provider.New(cfg.RateAPIURL),

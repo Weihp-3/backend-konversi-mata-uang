@@ -7,22 +7,9 @@ services:
       APP_ENV: local
       APP_PORT: 8080
       SWAGGER_HOST: localhost:8080
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_USER: postgres
-      DB_PASSWORD: postgres
-      DB_NAME: konversi_uang
-      DB_SSLMODE: disable
-      REDIS_ADDR: redis:6379
-      REDIS_DB: 0
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/konversi_uang?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
       CACHE_TTL_MINUTES: 30
-      S3_ENDPOINT: http://minio:9000
-      S3_REGION: us-east-1
-      S3_BUCKET: konversi-exports
-      S3_ACCESS_KEY: minioadmin
-      S3_SECRET_KEY: minioadmin
-      S3_PATH_STYLE: "true"
-      S3_PUBLIC_URL: http://localhost:9000/konversi-exports
       MAX_UPLOAD_MB: 5
       RATE_API_URL: https://api.frankfurter.app
     depends_on:
@@ -30,8 +17,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
-        condition: service_started
 
   postgres:
     image: postgres:16-alpine
@@ -59,18 +44,6 @@ services:
       timeout: 3s
       retries: 10
 
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    volumes:
-      - miniodata:/data
-
 volumes:
   pgdata:
-  miniodata:
+  redisdata:

@@ -1,0 +1,4 @@
+from,to,amount
+USD,IDR,100
+EUR,IDR,50
+IDR,USD,1000000

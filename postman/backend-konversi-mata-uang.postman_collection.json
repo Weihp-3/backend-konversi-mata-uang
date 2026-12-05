@@ -164,8 +164,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
-              "pm.test('Ada key objek', function () { pm.expect(pm.response.json().data).to.have.property('key'); });"
+              "pm.test('Status 201 atau 503 bila S3 nonaktif', function () { pm.expect([201, 503]).to.include(pm.response.code); });",
+              "if (pm.response.code === 201) { pm.test('Ada key objek', function () { pm.expect(pm.response.json().data).to.have.property('key'); }); }"
             ]
           }
         }
@@ -179,7 +179,7 @@
             {
               "key": "file",
               "type": "file",
-              "src": null,
+              "src": "contoh.csv",
               "description": "Pilih file .csv, .json, atau .txt (maksimal MAX_UPLOAD_MB)"
             }
           ]

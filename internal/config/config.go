@@ -14,19 +14,11 @@ type Config struct {
 	AppPort     string
 	SwaggerHost string
 
-	DBHost     string
-	DBPort     string
-	DBUser     string
-	DBPassword string
-	DBName     string
-	DBSSLMode  string
-
-	RedisAddr   string
-	RedisPass   string
-	RedisDB     int
+	DatabaseURL string
+	RedisURL    string
 	CacheTTLMin int
 
-	// S3Endpoint kosong berarti AWS S3. Diisi http://minio:9000 untuk MinIO.
+	// S3Endpoint kosong berarti AWS S3. Diisi http://host:9000 untuk S3 lokal.
 	S3Endpoint  string
 	S3Region    string
 	S3Bucket    string
@@ -49,16 +41,8 @@ func Load() *Config {
 		AppPort:     getEnv("APP_PORT", "8080"),
 		SwaggerHost: getEnv("SWAGGER_HOST", "localhost:8080"),
 
-		DBHost:     getEnv("DB_HOST", "localhost"),
-		DBPort:     getEnv("DB_PORT", "5432"),
-		DBUser:     getEnv("DB_USER", "postgres"),
-		DBPassword: getEnv("DB_PASSWORD", "postgres"),
-		DBName:     getEnv("DB_NAME", "konversi_uang"),
-		DBSSLMode:  getEnv("DB_SSLMODE", "disable"),
-
-		RedisAddr:   getEnv("REDIS_ADDR", "localhost:6379"),
-		RedisPass:   getEnv("REDIS_PASSWORD", ""),
-		RedisDB:     getInt("REDIS_DB", 0),
+		DatabaseURL: getEnv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/konversi_uang?sslmode=disable"),
+		RedisURL:    getEnv("REDIS_URL", "redis://localhost:6379/0"),
 		CacheTTLMin: getInt("CACHE_TTL_MINUTES", 30),
 
 		S3Endpoint:  getEnv("S3_ENDPOINT", ""),

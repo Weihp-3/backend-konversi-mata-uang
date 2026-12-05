@@ -23,9 +23,14 @@ type Storage struct {
 	useSSL    bool
 }
 
-// New membuat klien S3. S3Endpoint kosong berarti AWS S3,
-// sedangkan http://host:9000 berarti MinIO tanpa TLS.
+// New membuat klien S3 tanpa kredensial, storage dinonaktifkan dan
+// mengembalikan nil. S3Endpoint kosong berarti AWS S3, sedangkan
+// http://host:9000 berarti S3 lokal tanpa TLS.
 func New(cfg *config.Config) (*Storage, error) {
+	if cfg.S3AccessKey == "" || cfg.S3SecretKey == "" {
+		return nil, nil
+	}
+
 	endpoint := cfg.S3Endpoint
 	useSSL := true
 
